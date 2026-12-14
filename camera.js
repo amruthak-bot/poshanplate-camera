@@ -80,9 +80,11 @@ async function ensureModel() {
         dtype,
         device: 'wasm',
         progress_callback: (p) => {
-          if (p.status === 'progress' && p.total) {
+          if (p.status === 'progress' && p.total > 100000) {
             const pct = Math.round((p.loaded / p.total) * 100);
-            setStatus(`Matcher ${pct}% · ${(p.total / 1e6).toFixed(1)} MB`);
+            $('pbar').hidden = false;
+            $('pbarFill').style.width = pct + '%';
+            setStatus(`Getting the matcher ready · ${(p.loaded / 1e6).toFixed(1)} of ${(p.total / 1e6).toFixed(1)} MB (${pct}%)`);
           }
         },
       });
@@ -93,11 +95,13 @@ async function ensureModel() {
       }
       state.model = 'ready';
       state.timing = { ...(state.timing || {}), modelMs: Math.round(performance.now() - t0) };
-      setStatus('Matcher ready · scans on this phone');
+      $('pbar').hidden = true;
+      setStatus('Matcher ready · scans on this phone, even offline');
       return true;
     } catch (e) {
       console.warn('matcher unavailable', e);
       state.model = 'failed';
+      $('pbar').hidden = true;
       setStatus('Matching is off here. Pick your dish — it works the same.');
       return false;
     }
@@ -139,7 +143,10 @@ let stream = null;
 const video = $('video');
 
 async function openCamera() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { state.useFile = true; return pickFile(); }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    state.useFile = true; $('filePick').hidden = false; $('hint').textContent = 'No camera here — choose a photo instead.';
+    return pickFile();
+  }
   try {
     const p = navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 1280 } },
@@ -154,7 +161,8 @@ async function openCamera() {
     console.warn('camera unavailable', e);
     stopStream();
     state.useFile = true;
-    $('hint').textContent = 'No camera here. Tap again to choose a photo.';
+    $('hint').textContent = 'No camera here — choose a photo instead.';
+    $('filePick').hidden = false;
     show('idle');
   }
 }
@@ -311,9 +319,25 @@ const now = new Date();
 $('mealPill').textContent = MEAL_LABEL[state.meal];
 $('eyebrow').textContent = `${DAYS[now.getDay()].toUpperCase()} ${now.getDate()} ${MONTHS[now.getMonth()].toUpperCase()} · ${MEAL_LABEL[state.meal].toUpperCase()}`;
 
+// Offline: register the service worker that caches the shell and the model.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('sw failed', e));
+  });
+}
+
+function paintOnline() {
+  const off = !navigator.onLine;
+  document.body.classList.toggle('offline', off);
+  if (off) setStatus('Offline · still scores from the cached matcher');
+}
+window.addEventListener('online', paintOnline);
+window.addEventListener('offline', paintOnline);
+paintOnline();
+
 // Model loads after first paint, never blocking the manual path.
 const startModel = () => { setTimeout(() => ensureModel(), 250); };
 if (document.readyState === 'complete') startModel();
 else window.addEventListener('load', startModel);
 
-window.__ppcam = { state, showResult, openPicker, show, candidates };
+window.__ppcam = { state, showResult, openPicker, show, candidates, ensureModel, classify };
