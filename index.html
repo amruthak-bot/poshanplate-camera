@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="camera.css?v=4">
+<link rel="stylesheet" href="camera.css?v=5">
 </head>
 <body>
 <div class="wrap">
@@ -30,7 +30,7 @@
       </button>
       <p class="hint" id="hint"></p>
       <div class="alts">
-        <button class="alt" id="btnVoice" hidden>
+        <button class="alt" id="btnVoice">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a2.6 2.6 0 0 0-2.6 2.6v5.4a2.6 2.6 0 0 0 5.2 0V6.1A2.6 2.6 0 0 0 12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6.5 11.2a5.5 5.5 0 0 0 11 0M12 16.7v3.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           Say it
         </button>
@@ -112,8 +112,11 @@
         <span id="listenLabel">Tap and speak</span>
       </button>
       <p class="heard" id="heard"></p>
+      <div class="typebox" id="typeBox">
+        <input id="voiceInput" type="text" inputmode="text" autocomplete="off" placeholder="or type the dish: dosa, curd rice, mudde">
+        <button class="alt go" id="btnVoiceGo">Score it</button>
+      </div>
       <div class="alts">
-        <button class="alt" id="btnVoiceType">Type it instead</button>
         <button class="alt" id="btnBackFromVoice">Back</button>
       </div>
       <p class="status" id="voiceStatus"></p>
@@ -124,6 +127,6 @@
 </div>
 <input type="file" id="fileIn" accept="image/*" capture="environment" class="srfile" aria-label="Choose a photo of your plate">
 <label class="filepick" id="filePick" for="fileIn" hidden>Choose a photo instead</label>
-<script type="module" src="camera.js?v=4"></script>
+<script type="module" src="camera.js?v=5"></script>
 </body>
 </html>
