@@ -290,9 +290,10 @@ function openRate() {
   show('rate');
 }
 
-function finish(quality) {
+function finish(quality, left) {
   const note = $('note').value.trim();
   addEntry({
+    left: typeof left === 'number' ? left : null,
     claimed: state.claimed.name,
     actual: state.actual ? state.actual.name : state.claimed.name,
     mismatch: !!(state.actual && state.actual.id !== state.claimed.id) || state.flag === 'mismatch',
@@ -300,9 +301,7 @@ function finish(quality) {
     note,
     photo: state.photo,
   });
-  $('doneSub').textContent = quality
-    ? 'Thanks. Your manager sees this without your name.'
-    : 'Thanks. Your manager sees this without your name.';
+  $('doneSub').textContent = 'Thanks. Your manager sees this without your name.';
   show('done');
 }
 
@@ -310,8 +309,12 @@ function finish(quality) {
 function renderManager() {
   const rows = readLog();
   const flags = rows.filter((r) => r.mismatch || (r.quality && r.quality <= 1));
-  $('mgrSub').textContent = flags.length
-    ? `${flags.length} flag${flags.length === 1 ? '' : 's'} from student feedback on this phone.`
+  const leftOver = rows.filter((r) => typeof r.left === 'number' && r.left >= 2);
+  const bits = [];
+  if (flags.length) bits.push(`${flags.length} flag${flags.length === 1 ? '' : 's'}`);
+  if (leftOver.length) bits.push(`${leftOver.length} plate${leftOver.length === 1 ? '' : 's'} with half or more left`);
+  $('mgrSub').textContent = bits.length
+    ? bits.join(' · ') + ' from student feedback on this phone.'
     : 'No flags yet from student feedback on this phone.';
   const box = $('mgrFlags');
   box.innerHTML = '';
@@ -326,7 +329,7 @@ function renderManager() {
     card.innerHTML = `
       <div class="flagtop"><b>${esc(f.claimed)}${f.mismatch ? ' → ' + esc(f.actual) : ''}</b>
       <span>${DAYS[when.getDay()]} ${when.getDate()} ${MONTHS[when.getMonth()]}</span></div>
-      <p class="flagmeta">${f.mismatch ? 'Student says the plate differed from the menu' : 'Rated badly'}${f.quality ? ' · ' + ['', 'bad', 'okay', 'good'][f.quality] : ''}${f.note ? ' · “' + esc(f.note) + '”' : ''}</p>
+      <p class="flagmeta">${f.mismatch ? 'Student says the plate differed from the menu' : 'Rated badly'}${f.quality ? ' · ' + ['', 'bad', 'okay', 'good'][f.quality] : ''}${typeof f.left === 'number' && f.left >= 2 ? ' · ' + ['', 'a little left', 'about half left', 'most left'][f.left] : ''}${f.note ? ' · “' + esc(f.note) + '”' : ''}</p>
       ${f.photo ? `<img class="flagphoto" src="${f.photo}" alt="plate photo">` : ''}`;
     box.appendChild(card);
   }
@@ -438,7 +441,14 @@ $('btnCancelCam').addEventListener('click', () => { stopStream(); show('photo');
 $('fileIn').addEventListener('change', async (e) => { const f = e.target.files && e.target.files[0]; if (f) await handlePhoto(f); });
 $('btnWasOther').addEventListener('click', () => { state.flag = 'mismatch'; openRate(); });
 $('btnWasRight').addEventListener('click', () => { state.actual = state.claimed; state.flag = null; openRate(); });
-document.querySelectorAll('.rate').forEach((b) => b.addEventListener('click', () => finish(+b.dataset.r)));
+document.querySelectorAll('.rate').forEach((b) => b.addEventListener('click', () => {
+  state.quality = +b.dataset.r;
+  $('ratePanel').hidden = true;
+  $('leftPanel').hidden = false;
+  window.scrollTo({ top: 0 });
+}));
+document.querySelectorAll('.left').forEach((b) => b.addEventListener('click', () => finish(state.quality, +b.dataset.l)));
+$('btnSkipLeft').addEventListener('click', () => finish(state.quality, null));
 $('btnDone').addEventListener('click', () => { $('note').value = ''; renderMenu(); show('menu'); });
 $('linkManager').addEventListener('click', (e) => { e.preventDefault(); renderManager(); show('manager'); });
 $('btnBackFromManager').addEventListener('click', () => show('menu'));
