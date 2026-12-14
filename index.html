@@ -4,12 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2f6b3f">
-<title>PoshanPlate · Scan your plate</title>
+<title>PoshanPlate · Today's mess menu</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="camera.css?v=7">
+<link rel="stylesheet" href="camera.css?v=8">
 </head>
 <body>
 <div class="wrap">
@@ -19,65 +18,37 @@
   </header>
 
   <main>
-    <!-- 1. idle / camera-first -->
-    <section class="state" id="s-idle">
+    <!-- 1. today's menu, already scored -->
+    <section class="state" id="s-menu">
       <p class="eyebrow" id="eyebrow">MON 14 DEC · LUNCH</p>
-      <h1>What's on<br>your plate?</h1>
-      <p class="sub">Point the camera at your plate and get its Poshan Score.</p>
-      <button class="shutter" id="btnCam" aria-label="Scan my plate">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5 7.6 5.4H4.9A2.4 2.4 0 0 0 2.5 7.8v9.3a2.4 2.4 0 0 0 2.4 2.4h14.2a2.4 2.4 0 0 0 2.4-2.4V7.8a2.4 2.4 0 0 0-2.4-2.4h-2.7L15 3.5H9Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12.4" r="3.6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
-        <span>Scan my plate</span>
-      </button>
-      <p class="hint" id="hint"></p>
+      <h1>Today's lunch</h1>
+      <p class="sub" id="menuSub">Tap the dish you are eating. Scores are already worked out.</p>
+      <div class="dishlist" id="menuList"></div>
       <div class="alts">
         <button class="alt" id="btnVoice">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a2.6 2.6 0 0 0-2.6 2.6v5.4a2.6 2.6 0 0 0 5.2 0V6.1A2.6 2.6 0 0 0 12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6.5 11.2a5.5 5.5 0 0 0 11 0M12 16.7v3.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-          Say it
-        </button>
-        <button class="alt" id="btnPick">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          Pick from menu
+          Say my dish
         </button>
       </div>
-      <div class="pbar" id="pbar" hidden><span id="pbarFill"></span></div>
-      <p class="status" id="modelStatus">Starting matcher…</p>
+      <p class="status" id="messStatus">Finding your mess…</p>
     </section>
 
-    <!-- 2. live camera -->
-    <section class="state" id="s-cam" hidden>
-      <div class="camframe"><video id="video" playsinline muted autoplay></video></div>
-      <button class="shutter shoot" id="btnShoot" aria-label="Take photo"><span></span></button>
-      <button class="linkbtn" id="btnCancelCam">Cancel</button>
-    </section>
-
-    <!-- 3. recognising -->
-    <section class="state" id="s-busy" hidden>
-      <div class="shot"><img id="busyImg" alt=""></div>
-      <div class="busy">
-        <div class="spinner"></div>
-        <p id="busyText">Reading your plate…</p>
-      </div>
-    </section>
-
-    <!-- 4. result -->
-    <section class="state" id="s-result" hidden>
-      <div class="shot" id="resShot">
-        <img id="resImg" alt="">
-        <button class="retake" id="btnRetake">Retake</button>
-      </div>
+    <!-- 2. one dish, scored -->
+    <section class="state" id="s-dish" hidden>
+      <button class="backlink" id="btnBackMenu">← Menu</button>
       <div class="rescard">
         <div class="reshead">
           <div class="restitle">
-            <p class="eyebrow" id="resMeal">LUNCH</p>
-            <h2 id="resName">—</h2>
-            <p class="conf" id="resConf"></p>
+            <p class="eyebrow" id="dishMeal">LUNCH</p>
+            <h2 id="dishName">—</h2>
+            <p class="conf" id="dishConf">On today's menu</p>
           </div>
           <div class="ring">
             <svg viewBox="0 0 100 100" width="96" height="96" aria-hidden="true">
               <circle cx="50" cy="50" r="42" class="track"/>
               <circle cx="50" cy="50" r="42" class="arc" id="ringArc"/>
             </svg>
-            <div class="ringnum"><b id="resScore">0</b><span>Poshan Score</span></div>
+            <div class="ringnum"><b id="dishScore">0</b><span>Poshan Score</span></div>
           </div>
         </div>
         <div class="facts">
@@ -86,25 +57,101 @@
           <div><b id="fFibre">—</b><span>fibre</span></div>
           <div><b id="fCost">—</b><span>a plate</span></div>
         </div>
-        <p class="fine" id="resFine">Modelled from IFCT 2017 · not measured</p>
-        <div class="alts">
-          <button class="alt" id="btnWrong">Not this dish</button>
-          <button class="alt" id="btnAgain">Scan another</button>
+        <p class="fine" id="dishFine">Modelled from IFCT 2017 · not measured</p>
+      </div>
+      <button class="primary" id="btnFeedback">After eating · tell the mess</button>
+      <p class="status">Optional. Takes 15 seconds and tells the manager what actually reached your plate.</p>
+    </section>
+
+    <!-- 3. feedback: did you get it -->
+    <section class="state" id="s-fb" hidden>
+      <button class="backlink" id="btnBackDish">← Back</button>
+      <p class="eyebrow">AFTER EATING</p>
+      <h1 class="pickhead" id="fbQ">Did you get what the menu said?</h1>
+      <p class="sub" id="fbSub">You picked Curd rice.</p>
+      <div class="bigchoice">
+        <button class="choice yes" id="btnGot">Yes, as planned</button>
+        <button class="choice no" id="btnNot">No, something else</button>
+      </div>
+      <p class="status" id="fbStatus"></p>
+    </section>
+
+    <!-- 4. what did you get -->
+    <section class="state" id="s-got" hidden>
+      <button class="backlink" id="btnBackFb">← Back</button>
+      <h1 class="pickhead">What did you actually get?</h1>
+      <p class="sub">Pick the dish that reached your plate.</p>
+      <div class="dishlist" id="gotList"></div>
+    </section>
+
+    <!-- 5. photo check (optional) -->
+    <section class="state" id="s-photo" hidden>
+      <button class="backlink" id="btnSkipPhoto">Skip</button>
+      <h1 class="pickhead" id="photoTitle">Snap your plate?</h1>
+      <p class="sub" id="photoSub">Optional. The photo is compared with the dish you said you got, and only goes to the manager if it looks different.</p>
+      <button class="shutter" id="btnShootPhoto">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5 7.6 5.4H4.9A2.4 2.4 0 0 0 2.5 7.8v9.3a2.4 2.4 0 0 0 2.4 2.4h14.2a2.4 2.4 0 0 0 2.4-2.4V7.8a2.4 2.4 0 0 0-2.4-2.4h-2.7L15 3.5H9Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12.4" r="3.6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+        <span>Take photo</span>
+      </button>
+      <p class="status" id="photoStatus"></p>
+    </section>
+
+    <!-- 6. camera -->
+    <section class="state" id="s-cam" hidden>
+      <div class="camframe"><video id="video" playsinline muted autoplay></video></div>
+      <button class="shutter shoot" id="btnShoot" aria-label="Take photo"><span></span></button>
+      <button class="linkbtn" id="btnCancelCam">Cancel</button>
+    </section>
+
+    <!-- 7. checking -->
+    <section class="state" id="s-busy" hidden>
+      <div class="shot"><img id="busyImg" alt=""></div>
+      <div class="busy"><div class="spinner"></div><p id="busyText">Comparing with your dish…</p></div>
+    </section>
+
+    <!-- 8. mismatch confirm -->
+    <section class="state" id="s-mismatch" hidden>
+      <div class="shot"><img id="mmImg" alt=""></div>
+      <div class="rescard">
+        <p class="eyebrow">PHOTO CHECK</p>
+        <h2 id="mmTitle">This looks more like Ragi mudde</h2>
+        <p class="sub" id="mmSub">You said Curd rice. A photo check is a hint, not a verdict — you decide.</p>
+        <div class="bigchoice">
+          <button class="choice no" id="btnWasOther">It was the other dish</button>
+          <button class="choice yes" id="btnWasRight">No, I got what I said</button>
         </div>
       </div>
-      <p class="status" id="timing"></p>
     </section>
 
-    <!-- 5. manual picker -->
-    <section class="state" id="s-pick" hidden>
-      <h2 class="pickhead">Pick your dish</h2>
-      <p class="sub" id="pickSub">Lunch menu</p>
-      <div class="dishlist" id="dishList"></div>
-      <button class="linkbtn" id="btnBackFromPick">Back</button>
+    <!-- 9. quality + done -->
+    <section class="state" id="s-rate" hidden>
+      <p class="eyebrow">LAST BIT</p>
+      <h1 class="pickhead">How was it?</h1>
+      <p class="sub" id="rateSub">Curd rice</p>
+      <div class="ratings">
+        <button class="rate" data-r="3">Good</button>
+        <button class="rate" data-r="2">Okay</button>
+        <button class="rate" data-r="1">Bad</button>
+      </div>
+      <div class="alts">
+        <button class="alt" id="btnAddNote">Add a note</button>
+      </div>
+      <textarea id="note" class="note" placeholder="Anything the manager should know? (optional)"></textarea>
+      <p class="status" id="rateStatus"></p>
     </section>
 
-    <!-- 6. voice -->
+    <section class="state" id="s-done" hidden>
+      <div class="done">
+        <div class="tick">✓</div>
+        <h1 class="pickhead">Sent to the mess</h1>
+        <p class="sub" id="doneSub">Thanks. Your manager sees this without your name.</p>
+      </div>
+      <button class="primary" id="btnDone">Back to the menu</button>
+    </section>
+
+    <!-- 10. voice -->
     <section class="state" id="s-voice" hidden>
+      <button class="backlink" id="btnBackVoice">← Back</button>
       <h2 class="pickhead">Say your dish</h2>
       <p class="sub">Try “dosa”, “curd rice”, “rice and sambar”.</p>
       <button class="shutter listen" id="btnListen">
@@ -112,21 +159,31 @@
         <span id="listenLabel">Tap and speak</span>
       </button>
       <p class="heard" id="heard"></p>
-      <div class="typebox" id="typeBox">
-        <input id="voiceInput" type="text" inputmode="text" autocomplete="off" placeholder="or type the dish: dosa, curd rice, mudde">
-        <button class="alt go" id="btnVoiceGo">Score it</button>
-      </div>
-      <div class="alts">
-        <button class="alt" id="btnBackFromVoice">Back</button>
+      <div class="typebox">
+        <input id="voiceInput" type="text" inputmode="text" autocomplete="off" placeholder="or type: dosa, curd rice, mudde">
+        <button class="alt go" id="btnVoiceGo">Go</button>
       </div>
       <p class="status" id="voiceStatus"></p>
     </section>
 
-    <footer class="foot"><a href="app.html">Open the mess manager app →</a></footer>
+    <!-- 11. manager -->
+    <section class="state" id="s-manager" hidden>
+      <button class="backlink" id="btnBackFromManager">← Menu</button>
+      <p class="eyebrow">MESS MANAGER</p>
+      <h1 class="pickhead">What reached the plate</h1>
+      <p class="sub" id="mgrSub">This week, from student feedback on this phone.</p>
+      <div id="mgrFlags" class="flags"></div>
+      <p class="fine">A flag means a student said the plate differed from the menu, or rated it badly. It is a prompt to check, not a conclusion. Portion and waste figures are estimates.</p>
+    </section>
+
+    <footer class="foot">
+      <a href="app.html">Full manager app →</a>
+      <span class="sep">·</span>
+      <a href="#manager" id="linkManager">Feedback this week</a>
+    </footer>
   </main>
 </div>
 <input type="file" id="fileIn" accept="image/*" capture="environment" class="srfile" aria-label="Choose a photo of your plate">
-<label class="filepick" id="filePick" for="fileIn" hidden>Choose a photo instead</label>
-<script type="module" src="camera.js?v=6"></script>
+<script type="module" src="app.js?v=1"></script>
 </body>
 </html>
