@@ -445,6 +445,9 @@ document.querySelectorAll('.rate').forEach((b) => b.addEventListener('click', ()
   state.quality = +b.dataset.r;
   $('ratePanel').hidden = true;
   $('leftPanel').hidden = false;
+  $('rateH1').hidden = true;
+  $('rateSub').hidden = true;
+  $('rateEyebrow').hidden = true;
   window.scrollTo({ top: 0 });
 }));
 document.querySelectorAll('.left').forEach((b) => b.addEventListener('click', () => finish(state.quality, +b.dataset.l)));
@@ -469,4 +472,4 @@ if ('serviceWorker' in navigator) {
 if (location.hash === '#manager') { renderManager(); show('manager'); }
 
 window.addEventListener('load', () => setTimeout(() => ensureModel(), 300));
-window.__ppcam = { state, show, openDish, classify, matchDish, menuDishes, mess: () => mess };
+window.__ppcam = { state, show, openDish, classify, matchDish, menuDishes, locate, mess: () => mess, paintMess };
