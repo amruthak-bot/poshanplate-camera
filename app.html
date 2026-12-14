@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PoshanPlate Mess · Manager app</title>
+<link rel="stylesheet" href="main.css?v=12">
+<script>
+// Self-refresh safeguard: if a stale main.js (an older build) loaded, reload once per session.
+// Files are versioned by ?v=N (not a timestamp), so repeat visits reuse the browser cache.
+window.addEventListener('load', function () {
+  setTimeout(function () {
+    try {
+      var ok = typeof window.POSHAN_BUILD === 'string' && window.POSHAN_BUILD.indexOf('mess-price build 12') === 0;
+      if (!ok && !sessionStorage.getItem('ppm-reload12')) { sessionStorage.setItem('ppm-reload12', '1'); location.reload(); }
+    } catch (e) { /* ignore */ }
+  }, 4000);
+});
+</script>
+</head>
+<body><a href="./" style="position:fixed;z-index:99;right:12px;bottom:12px;background:#2f6b3f;color:#fff;text-decoration:none;font:600 13px system-ui;padding:10px 14px;border-radius:99px;box-shadow:0 6px 18px #0003">Scan a plate</a><div id="root"></div><script src="main.js?v=12" defer></script></body></html>
