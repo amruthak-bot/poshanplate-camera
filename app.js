@@ -359,12 +359,51 @@ function matchDish(text) {
   }
   return best ? best.d : null;
 }
+const VOICE = { ok: false, reason: 'unknown', sentence: '' };
+const voiceCtor = () => window.SpeechRecognition || window.webkitSpeechRecognition || null;
+
+function micPolicyAllows() {
+  try {
+    const fp = document.featurePolicy || document.permissionsPolicy;
+    if (fp && typeof fp.allowsFeature === 'function') return fp.allowsFeature('microphone');
+  } catch (e) {}
+  return true;
+}
+
+async function probeVoice() {
+  if (!voiceCtor()) {
+    Object.assign(VOICE, { ok: false, reason: 'unsupported', sentence: 'This browser does not support speech input.' });
+  } else if (!micPolicyAllows()) {
+    Object.assign(VOICE, { ok: false, reason: 'policy', sentence: 'Microphone access is blocked on this page, so speech input is off.' });
+  } else {
+    let perm = 'unknown';
+    try {
+      if (navigator.permissions && navigator.permissions.query) perm = (await navigator.permissions.query({ name: 'microphone' })).state;
+    } catch (e) { perm = 'unknown'; }
+    if (perm === 'denied') Object.assign(VOICE, { ok: false, reason: 'denied', sentence: 'Microphone permission was blocked for this site.' });
+    else Object.assign(VOICE, { ok: true, reason: null, sentence: '' });
+  }
+  paintVoice();
+  return VOICE;
+}
+
+function paintVoice() {
+  const speech = VOICE.ok;
+  $('btnListen').hidden = !speech;
+  $('voiceH').textContent = speech ? 'Say your dish' : 'Type your dish';
+  $('voiceSub').textContent = speech ? 'Try "dosa", "curd rice", "rice and sambar".' : VOICE.sentence;
+  $('voiceStatus').textContent = speech
+    ? 'Uses the browser\'s own speech input — no account, no key.'
+    : 'Typing works the same as speaking: tap the dish on the menu, or type its name.';
+  $('voiceBtnLabel').textContent = speech ? 'Say my dish' : 'Type my dish';
+  $('s-voice').classList.toggle('typedfirst', !speech);
+}
+
 function openVoice() {
   $('heard').textContent = '';
   $('voiceInput').value = '';
-  $('voiceStatus').textContent = (window.SpeechRecognition || window.webkitSpeechRecognition)
-    ? 'Uses the browser\'s own speech input — no account, no key.'
-    : 'This browser has no speech input. Typing works the same.';
+  paintVoice();
+  if (VOICE.reason === 'unknown') probeVoice();
   show('voice');
   setTimeout(() => $('voiceInput').focus(), 250);
 }
@@ -374,28 +413,58 @@ function heard(text) {
   if (d) setTimeout(() => openDish(d), 300);
   else setTimeout(() => { $('voiceStatus').textContent = 'Didn\'t catch that. Try the menu.'; }, 200);
 }
+
+const SPEECH_ERR = {
+  'no-speech': 'No speech heard. Tap and speak again, or type it.',
+  'audio-capture': 'No microphone was found on this device. Type the dish name below.',
+  'network': 'Speech input needs a connection here and it is not available. Type the dish name below.',
+  'language-not-supported': 'This browser has no speech support for Indian English. Type the dish name below.',
+};
+const micBlocked = 'Microphone permission was blocked for this site. Type the dish name below.';
+
 function startListen() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { $('voiceInput').focus(); return; }
-  try {
-    const r = new SR();
-    r.lang = 'en-IN';
-    r.interimResults = false;
-    r.maxAlternatives = 3;
-    $('listenLabel').textContent = 'Listening…';
-    $('voiceStatus').textContent = 'Say the dish name.';
-    r.onresult = (e) => {
-      $('listenLabel').textContent = 'Tap and speak';
-      const alts = Array.from(e.results[0]).map((x) => x.transcript);
-      const hit = alts.find((a) => matchDish(a));
-      heard(hit || alts[0]);
-    };
-    r.onerror = () => { $('listenLabel').textContent = 'Tap and speak'; $('voiceStatus').textContent = 'Speech did not work here. Type it instead.'; };
-    r.start();
-    setTimeout(() => { if ($('listenLabel').textContent === 'Listening…') { try { r.abort(); } catch (e) {} $('listenLabel').textContent = 'Tap and speak'; $('voiceStatus').textContent = 'No speech heard — type it instead.'; } }, 9000);
-  } catch (e) {
-    $('voiceStatus').textContent = 'Speech did not start. Type it instead.';
-  }
+  const SR = voiceCtor();
+  if (!SR) { probeVoice(); return; }
+  if (!VOICE.ok) { paintVoice(); return; }
+  let r;
+  try { r = new SR(); } catch (e) { $('voiceStatus').textContent = 'Speech did not start. Type the dish name below.'; return; }
+  let heardSomething = false;
+  const reset = () => { $('listenLabel').textContent = 'Tap and speak'; };
+  r.lang = 'en-IN';
+  r.interimResults = false;
+  r.maxAlternatives = 3;
+  $('listenLabel').textContent = 'Listening…';
+  $('voiceStatus').textContent = 'Say the dish name.';
+  r.onresult = (e) => {
+    heardSomething = true;
+    reset();
+    const alts = Array.from(e.results[0]).map((x) => x.transcript);
+    const hit = alts.find((a) => matchDish(a));
+    heard(hit || alts[0]);
+  };
+  r.onerror = (e) => {
+    reset();
+    const code = (e && e.error) || '';
+    if (code === 'aborted') return;
+    if (code === 'not-allowed' || code === 'service-not-allowed') {
+      Object.assign(VOICE, { ok: false, reason: 'denied', sentence: 'Microphone permission was blocked for this site.' });
+      paintVoice();
+      return;
+    }
+    $('voiceStatus').textContent = SPEECH_ERR[code] || 'Speech input did not work here. Type the dish name below.';
+  };
+  r.onend = () => {
+    reset();
+    if (!heardSomething && $('voiceStatus').textContent === 'Say the dish name.') $('voiceStatus').textContent = SPEECH_ERR['no-speech'];
+  };
+  try { r.start(); } catch (e) { reset(); $('voiceStatus').textContent = 'Speech did not start. Type the dish name below.'; return; }
+  setTimeout(() => {
+    if ($('listenLabel').textContent === 'Listening…') {
+      try { r.abort(); } catch (e) {}
+      reset();
+      if (!heardSomething) $('voiceStatus').textContent = SPEECH_ERR['no-speech'];
+    }
+  }, 9000);
 }
 
 /* ------------------------------------------------------------------ location */
@@ -465,6 +534,7 @@ $('menuSub').textContent = 'Tap the dish you are eating. The score is already wo
 renderMenu();
 paintMess();
 locate();
+probeVoice();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
@@ -472,4 +542,4 @@ if ('serviceWorker' in navigator) {
 if (location.hash === '#manager') { renderManager(); show('manager'); }
 
 window.addEventListener('load', () => setTimeout(() => ensureModel(), 300));
-window.__ppcam = { state, show, openDish, classify, matchDish, menuDishes, locate, mess: () => mess, paintMess };
+window.__ppcam = { state, show, openDish, classify, matchDish, menuDishes, locate, mess: () => mess, paintMess, probeVoice, paintVoice, startListen, VOICE };
