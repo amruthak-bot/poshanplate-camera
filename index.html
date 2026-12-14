@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="camera.css?v=8">
+<link rel="stylesheet" href="camera.css?v=9">
 </head>
 <body>
 <div class="wrap">
@@ -128,15 +128,26 @@
       <p class="eyebrow">LAST BIT</p>
       <h1 class="pickhead">How was it?</h1>
       <p class="sub" id="rateSub">Curd rice</p>
-      <div class="ratings">
-        <button class="rate" data-r="3">Good</button>
-        <button class="rate" data-r="2">Okay</button>
-        <button class="rate" data-r="1">Bad</button>
+      <div id="ratePanel">
+        <div class="ratings">
+          <button class="rate" data-r="3">Good</button>
+          <button class="rate" data-r="2">Okay</button>
+          <button class="rate" data-r="1">Bad</button>
+        </div>
+        <textarea id="note" class="note" placeholder="Anything the manager should know? (optional)"></textarea>
       </div>
-      <div class="alts">
-        <button class="alt" id="btnAddNote">Add a note</button>
+      <div id="leftPanel" hidden>
+        <p class="eyebrow" style="margin-top:18px">ONE MORE TAP</p>
+        <h2 class="pickhead">How much was left on your plate?</h2>
+        <p class="sub">A rough answer is fine. This is what the mess uses to judge portion size.</p>
+        <div class="leftopts">
+          <button class="left" data-l="0">All eaten</button>
+          <button class="left" data-l="1">A little</button>
+          <button class="left" data-l="2">About half</button>
+          <button class="left" data-l="3">Most of it</button>
+        </div>
+        <button class="linkbtn" id="btnSkipLeft">Skip</button>
       </div>
-      <textarea id="note" class="note" placeholder="Anything the manager should know? (optional)"></textarea>
       <p class="status" id="rateStatus"></p>
     </section>
 
@@ -184,6 +195,6 @@
   </main>
 </div>
 <input type="file" id="fileIn" accept="image/*" capture="environment" class="srfile" aria-label="Choose a photo of your plate">
-<script type="module" src="app.js?v=1"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>
