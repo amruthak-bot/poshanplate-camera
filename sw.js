@@ -2,7 +2,7 @@
    Caches the app shell, the transformers.js module and the MobileCLIP vision encoder, so a
    second visit (and any visit after the first scan) opens and scores with no network. */
 
-const VERSION = 'ppcam-v1';
+const VERSION = 'ppcam-v2';
 const SHELL = [
   './',
   './index.html',
@@ -91,7 +91,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin === self.location.origin) {
     event.respondWith((async () => {
       const cache = await caches.open(VERSION);
-      const hit = await cache.match(req, { ignoreSearch: true });
+      const hit = await cache.match(req);
       if (hit && NETBLOCK) return hit;
       const network = fetch(req).then((res) => {
         if (res && res.ok) cache.put(req, res.clone());
