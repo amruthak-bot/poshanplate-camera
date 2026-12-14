@@ -132,3 +132,9 @@ h1 { font-size: 33px; line-height: 1.08; letter-spacing: -0.035em; margin: 0 0 8
 .pbar[hidden] { display: none; }
 .pbar span { display: block; height: 100%; width: 0; background: var(--leaf); border-radius: 99px; transition: width .3s ease; }
 body.offline .logo::after { content: 'offline'; margin-left: 8px; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--clay); background: #f8e0d8; padding: 2px 7px; border-radius: 99px; }
+
+/* voice + typed fallback */
+.typebox { display: flex; gap: 8px; margin: 18px 0 0; }
+.typebox input { flex: 1; min-width: 0; min-height: 50px; border-radius: 14px; border: 1.5px solid var(--line); padding: 0 14px; font: inherit; font-size: 16px; background: #fff; }
+.typebox .alt.go { flex: none; padding: 0 16px; background: var(--leaf); color: #fff; border-color: var(--leaf); }
+.voicehint { font-size: 12.5px; color: var(--ink2); text-align: center; margin: 10px 0 0; }
