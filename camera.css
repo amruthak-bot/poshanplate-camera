@@ -138,3 +138,26 @@ body.offline .logo::after { content: 'offline'; margin-left: 8px; font-size: 10p
 .typebox input { flex: 1; min-width: 0; min-height: 50px; border-radius: 14px; border: 1.5px solid var(--line); padding: 0 14px; font: inherit; font-size: 16px; background: #fff; }
 .typebox .alt.go { flex: none; padding: 0 16px; background: var(--leaf); color: #fff; border-color: var(--leaf); }
 .voicehint { font-size: 12.5px; color: var(--ink2); text-align: center; margin: 10px 0 0; }
+
+/* ---- menu-first rebuild ---- */
+.backlink { display: inline-block; margin: 0 0 14px; border: 0; background: none; color: var(--ink2); font: inherit; font-size: 14px; padding: 8px 0; cursor: pointer; }
+.primary { width: 100%; min-height: 54px; margin-top: 16px; border: 0; border-radius: 16px; background: linear-gradient(160deg, #3a7a4a, var(--leaf-dk)); color: #fff; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; box-shadow: 0 10px 24px -14px #1f4a2c99; }
+.bigchoice { display: grid; gap: 10px; margin-top: 18px; }
+.choice { min-height: 62px; border-radius: 16px; border: 1.5px solid var(--line); background: #fff; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+.choice.yes { border-color: var(--leaf); color: var(--leaf); }
+.choice.no { border-color: var(--clay); color: var(--clay); }
+.ratings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+.rate { min-height: 62px; border-radius: 16px; border: 1.5px solid var(--line); background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.rate[data-r="3"] { border-color: #4fae6a; color: #1d6b3a; }
+.rate[data-r="2"] { border-color: var(--turm); color: #7a5600; }
+.rate[data-r="1"] { border-color: var(--clay); color: #9a3a22; }
+.note { width: 100%; min-height: 72px; margin-top: 12px; border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 12px; font: inherit; font-size: 15px; background: #fff; resize: vertical; }
+.done { text-align: center; padding: 30px 0 10px; }
+.tick { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 50%; background: var(--leaf2); color: var(--leaf); font-size: 30px; display: grid; place-items: center; }
+.flags { display: grid; gap: 10px; margin-top: 14px; }
+.flagcard { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+.flagtop { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+.flagtop span { color: var(--ink2); font-size: 12px; white-space: nowrap; }
+.flagmeta { margin: 4px 0 0; font-size: 12.5px; color: var(--ink2); }
+.flagphoto { width: 100%; border-radius: 12px; margin-top: 8px; display: block; }
+.sep { color: var(--ink2); margin: 0 6px; }
