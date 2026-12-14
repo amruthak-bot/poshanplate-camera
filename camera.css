@@ -161,3 +161,7 @@ body.offline .logo::after { content: 'offline'; margin-left: 8px; font-size: 10p
 .flagmeta { margin: 4px 0 0; font-size: 12.5px; color: var(--ink2); }
 .flagphoto { width: 100%; border-radius: 12px; margin-top: 8px; display: block; }
 .sep { color: var(--ink2); margin: 0 6px; }
+
+.leftopts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.left { min-height: 62px; border-radius: 16px; border: 1.5px solid var(--line); background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.left:active { background: #f4efe1; }
