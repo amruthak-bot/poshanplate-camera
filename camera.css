@@ -86,7 +86,7 @@ h1 { font-size: 33px; line-height: 1.08; letter-spacing: -0.035em; margin: 0 0 8
 .restitle { min-width: 0; }
 .restitle h2 { font-size: 21px; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 4px; }
 .conf { margin: 0; font-size: 12px; color: var(--ink2); }
-.ring { position: relative; flex: none; width: 96px; height: 96px; }
+.ring { position: relative; flex: none; width: 96px; height: 96px; overflow: hidden; }
 .ring svg { transform: rotate(-90deg); }
 .ring .track { fill: none; stroke: #efe9d9; stroke-width: 8; }
 .ring .arc { fill: none; stroke: var(--leaf); stroke-width: 8; stroke-linecap: round; transition: stroke-dasharray .5s ease, stroke .3s; }
@@ -94,7 +94,7 @@ h1 { font-size: 33px; line-height: 1.08; letter-spacing: -0.035em; margin: 0 0 8
 .ring .arc.low { stroke: var(--clay); }
 .ringnum { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
 .ringnum b { font-size: 25px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
-.ringnum span { font-size: 9px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink2); font-weight: 700; margin-top: 2px; }
+.ringnum span { font-size: 8px; text-transform: uppercase; letter-spacing: 0.02em; color: var(--ink2); font-weight: 700; margin-top: 2px; max-width: 84px; line-height: 1.15; }
 
 .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 14px 0 0; }
 .facts div { background: #faf6ea; border-radius: 12px; padding: 8px 4px; text-align: center; }
