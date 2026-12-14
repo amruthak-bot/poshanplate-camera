@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f6b3f">
+<title>PoshanPlate · Scan your plate</title>
+<link rel="stylesheet" href="camera.css?v=1">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo"><span class="dot"></span>PoshanPlate</div>
+    <span class="mealpill" id="mealPill">Lunch</span>
+  </header>
+
+  <main>
+    <!-- 1. idle / camera-first -->
+    <section class="state" id="s-idle">
+      <p class="eyebrow" id="eyebrow">MON 14 DEC · LUNCH</p>
+      <h1>What's on<br>your plate?</h1>
+      <p class="sub">Point the camera at your plate and get its Poshan Score.</p>
+      <button class="shutter" id="btnCam" aria-label="Scan my plate">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5 7.6 5.4H4.9A2.4 2.4 0 0 0 2.5 7.8v9.3a2.4 2.4 0 0 0 2.4 2.4h14.2a2.4 2.4 0 0 0 2.4-2.4V7.8a2.4 2.4 0 0 0-2.4-2.4h-2.7L15 3.5H9Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12.4" r="3.6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+        <span>Scan my plate</span>
+      </button>
+      <div class="alts">
+        <button class="alt" id="btnVoice" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a2.6 2.6 0 0 0-2.6 2.6v5.4a2.6 2.6 0 0 0 5.2 0V6.1A2.6 2.6 0 0 0 12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6.5 11.2a5.5 5.5 0 0 0 11 0M12 16.7v3.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          Say it
+        </button>
+        <button class="alt" id="btnPick">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          Pick from menu
+        </button>
+      </div>
+      <p class="status" id="modelStatus">Starting matcher…</p>
+    </section>
+
+    <!-- 2. live camera -->
+    <section class="state" id="s-cam" hidden>
+      <div class="camframe"><video id="video" playsinline muted autoplay></video></div>
+      <button class="shutter shoot" id="btnShoot" aria-label="Take photo"><span></span></button>
+      <button class="linkbtn" id="btnCancelCam">Cancel</button>
+    </section>
+
+    <!-- 3. recognising -->
+    <section class="state" id="s-busy" hidden>
+      <div class="shot"><img id="busyImg" alt=""></div>
+      <div class="busy">
+        <div class="spinner"></div>
+        <p id="busyText">Reading your plate…</p>
+      </div>
+    </section>
+
+    <!-- 4. result -->
+    <section class="state" id="s-result" hidden>
+      <div class="shot" id="resShot">
+        <img id="resImg" alt="">
+        <button class="retake" id="btnRetake">Retake</button>
+      </div>
+      <div class="rescard">
+        <div class="reshead">
+          <div class="restitle">
+            <p class="eyebrow" id="resMeal">LUNCH</p>
+            <h2 id="resName">—</h2>
+            <p class="conf" id="resConf"></p>
+          </div>
+          <div class="ring">
+            <svg viewBox="0 0 100 100" width="96" height="96" aria-hidden="true">
+              <circle cx="50" cy="50" r="42" class="track"/>
+              <circle cx="50" cy="50" r="42" class="arc" id="ringArc"/>
+            </svg>
+            <div class="ringnum"><b id="resScore">0</b><span>Poshan Score</span></div>
+          </div>
+        </div>
+        <div class="facts">
+          <div><b id="fProt">—</b><span>protein</span></div>
+          <div><b id="fIron">—</b><span>iron</span></div>
+          <div><b id="fFibre">—</b><span>fibre</span></div>
+          <div><b id="fCost">—</b><span>a plate</span></div>
+        </div>
+        <p class="fine" id="resFine">Modelled from IFCT 2017 · not measured</p>
+        <div class="alts">
+          <button class="alt" id="btnWrong">Not this dish</button>
+          <button class="alt" id="btnAgain">Scan another</button>
+        </div>
+      </div>
+      <p class="status" id="timing"></p>
+    </section>
+
+    <!-- 5. manual picker -->
+    <section class="state" id="s-pick" hidden>
+      <h2 class="pickhead">Pick your dish</h2>
+      <p class="sub" id="pickSub">Lunch menu</p>
+      <div class="dishlist" id="dishList"></div>
+      <button class="linkbtn" id="btnBackFromPick">Back</button>
+    </section>
+
+    <!-- 6. voice -->
+    <section class="state" id="s-voice" hidden>
+      <h2 class="pickhead">Say your dish</h2>
+      <p class="sub">Try “dosa”, “curd rice”, “rice and sambar”.</p>
+      <button class="shutter listen" id="btnListen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a2.6 2.6 0 0 0-2.6 2.6v5.4a2.6 2.6 0 0 0 5.2 0V6.1A2.6 2.6 0 0 0 12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6.5 11.2a5.5 5.5 0 0 0 11 0M12 16.7v3.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <span id="listenLabel">Tap and speak</span>
+      </button>
+      <p class="heard" id="heard"></p>
+      <div class="alts">
+        <button class="alt" id="btnVoiceType">Type it instead</button>
+        <button class="alt" id="btnBackFromVoice">Back</button>
+      </div>
+      <p class="status" id="voiceStatus"></p>
+    </section>
+
+    <footer class="foot"><a href="app.html">Open the mess manager app →</a></footer>
+  </main>
+</div>
+<input type="file" id="fileIn" accept="image/*" capture="environment" hidden>
+<script type="module" src="camera.js?v=1"></script>
+</body>
+</html>
