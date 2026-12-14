@@ -59,6 +59,9 @@ h1 { font-size: 33px; line-height: 1.08; letter-spacing: -0.035em; margin: 0 0 8
 .alt svg { width: 18px; height: 18px; opacity: .75; }
 .alt:active { background: #f4efe1; }
 .alt[hidden] { display: none; }
+#btnListen[hidden] { display: none; }
+.typedfirst .typebox input { font-size: 17px; padding: 16px 18px; }
+.typedfirst .typebox { margin-top: 4px; }
 .hint { margin: 12px 0 0; font-size: 13px; color: var(--clay); text-align: center; min-height: 0; }
 .hint:empty { display: none; }
 .status { margin: 18px 0 0; font-size: 12px; color: var(--ink2); text-align: center; min-height: 16px; }
