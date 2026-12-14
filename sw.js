@@ -10,8 +10,6 @@ const SHELL = [
   './camera.js?v=4',
   './data.js',
   './manifest.webmanifest',
-  './icon-192.png',
-  './icon-512.png',
 ];
 
 // Third-party assets the scanner needs: the model and the runtime that runs it.
@@ -39,6 +37,16 @@ self.addEventListener('activate', (event) => {
 const isModel = (url) =>
   /huggingface\.co|hf\.co|cdn-lfs/.test(url.hostname) && /mobileclip|\.onnx|config\.json/.test(url.pathname);
 
+// Offline proof hook: with NETBLOCK on, every uncached request fails, so the page runs with no
+// network at all. Driven from the console for the verification run.
+let NETBLOCK = false;
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'netblock') {
+    NETBLOCK = !!event.data.on;
+    if (event.source) event.source.postMessage({ type: 'netblock', on: NETBLOCK });
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -48,6 +56,10 @@ self.addEventListener('fetch', (event) => {
   // Page loads: network first so a new build lands, cache when offline.
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
+      if (NETBLOCK) {
+        const cache = await caches.open(VERSION);
+        return (await cache.match('./index.html')) || (await cache.match('./')) || Response.error();
+      }
       try {
         const fresh = await fetch(req);
         const cache = await caches.open(VERSION);
@@ -67,6 +79,7 @@ self.addEventListener('fetch', (event) => {
       const cache = await caches.open(VERSION);
       const hit = await cache.match(req, { ignoreSearch: true });
       if (hit) return hit;
+      if (NETBLOCK) return Response.error();
       const res = await fetch(req);
       if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
       return res;
@@ -79,6 +92,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith((async () => {
       const cache = await caches.open(VERSION);
       const hit = await cache.match(req, { ignoreSearch: true });
+      if (hit && NETBLOCK) return hit;
       const network = fetch(req).then((res) => {
         if (res && res.ok) cache.put(req, res.clone());
         return res;
