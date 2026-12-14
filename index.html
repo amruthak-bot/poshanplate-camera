@@ -27,7 +27,7 @@
       <div class="alts">
         <button class="alt" id="btnVoice">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a2.6 2.6 0 0 0-2.6 2.6v5.4a2.6 2.6 0 0 0 5.2 0V6.1A2.6 2.6 0 0 0 12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6.5 11.2a5.5 5.5 0 0 0 11 0M12 16.7v3.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-          Say my dish
+          <span id="voiceBtnLabel">Say my dish</span>
         </button>
       </div>
       <p class="status" id="messStatus">Finding your mess…</p>
@@ -163,8 +163,8 @@
     <!-- 10. voice -->
     <section class="state" id="s-voice" hidden>
       <button class="backlink" id="btnBackVoice">← Back</button>
-      <h2 class="pickhead">Say your dish</h2>
-      <p class="sub">Try “dosa”, “curd rice”, “rice and sambar”.</p>
+      <h2 class="pickhead" id="voiceH">Say your dish</h2>
+      <p class="sub" id="voiceSub">Try “dosa”, “curd rice”, “rice and sambar”.</p>
       <button class="shutter listen" id="btnListen">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a2.6 2.6 0 0 0-2.6 2.6v5.4a2.6 2.6 0 0 0 5.2 0V6.1A2.6 2.6 0 0 0 12 3.5Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6.5 11.2a5.5 5.5 0 0 0 11 0M12 16.7v3.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
         <span id="listenLabel">Tap and speak</span>
@@ -175,6 +175,17 @@
         <button class="alt go" id="btnVoiceGo">Go</button>
       </div>
       <p class="status" id="voiceStatus"></p>
+    </section>
+
+    <!-- 12. no plate -->
+    <section class="state" id="s-noplate" hidden>
+      <h1 class="pickhead">I can't see a plate here</h1>
+      <p class="sub" id="npWhy"></p>
+      <div class="alts">
+        <button class="alt" id="btnNpPick">Pick the dish instead</button>
+        <button class="alt" id="btnNpSkip">Continue without a photo</button>
+      </div>
+      <p class="fine">Nothing was recorded from that photo. The check only works when the photo clearly shows the plate.</p>
     </section>
 
     <!-- 11. manager -->
