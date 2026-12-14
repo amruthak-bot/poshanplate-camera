@@ -6,8 +6,8 @@ const VERSION = 'ppcam-v1';
 const SHELL = [
   './',
   './index.html',
-  './camera.css?v=4',
-  './camera.js?v=4',
+  './camera.css?v=5',
+  './camera.js?v=5',
   './data.js',
   './manifest.webmanifest',
 ];
