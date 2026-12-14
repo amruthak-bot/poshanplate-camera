@@ -290,9 +290,9 @@ function statsFromBlob(blob) {
 
 function gateReason(s) {
   if (!s) return null;
-  if (s.sd < GATE.sdMin) return 'That photo is almost one flat colour.';
   if (s.mu < GATE.muMin) return 'That photo is too dark to see a plate.';
   if (s.mu > GATE.muMax) return 'That photo is washed out.';
+  if (s.sd < GATE.sdMin) return 'That photo is almost one flat colour.';
   if (s.lapVar < GATE.lapMin) return 'That photo is too blurry to see a plate.';
   return null;
 }
