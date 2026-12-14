@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2f6b3f">
 <title>PoshanPlate · Scan your plate</title>
-<link rel="stylesheet" href="camera.css?v=1">
+<link rel="stylesheet" href="camera.css?v=3">
 </head>
 <body>
 <div class="wrap">
@@ -117,7 +117,8 @@
     <footer class="foot"><a href="app.html">Open the mess manager app →</a></footer>
   </main>
 </div>
-<input type="file" id="fileIn" accept="image/*" capture="environment" hidden>
-<script type="module" src="camera.js?v=1"></script>
+<input type="file" id="fileIn" accept="image/*" capture="environment" class="srfile" aria-label="Choose a photo of your plate">
+<label class="filepick" id="filePick" for="fileIn" hidden>Choose a photo instead</label>
+<script type="module" src="camera.js?v=3"></script>
 </body>
 </html>
