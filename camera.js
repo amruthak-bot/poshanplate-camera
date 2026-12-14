@@ -242,6 +242,8 @@ function showResult(dish, p, opts = {}) {
     $('resConf').textContent = p >= 0.6 ? `Matched from your photo · ${pct}%` :
       p >= 0.35 ? `Best guess · ${pct}% sure — check it` :
         `Not sure · ${pct}% — please pick`;
+  } else if (opts.said) {
+    $('resConf').textContent = `You said \u201c${opts.said}\u201d`;
   } else {
     $('resConf').textContent = 'Picked by you';
   }
@@ -297,6 +299,114 @@ function openPicker(sub) {
   show('pick');
 }
 
+
+/* ---------- voice ---------- */
+
+// What students actually say for each dish, in English and Kannada-English. The matcher is
+// rule-based on purpose: it costs nothing, runs offline, and never guesses a dish it did not hear.
+const SAY = {
+  dosa: ['dosa', 'dose', 'dosey', 'plain dosa', 'masala dosa'],
+  puri: ['puri', 'poori', 'puri bhaji', 'bhaji', 'puri aloo'],
+  ragidosa: ['ragi dosa', 'ragi dose', 'millet dosa', 'ragi'],
+  chapati: ['chapati', 'chapathi', 'roti', 'usal', 'sprouts', 'chapati usal'],
+  sambar: ['sambar', 'sambhar', 'rice and sambar', 'sambar rice', 'rice sambar', 'anna sambar', 'meals'],
+  curdrice: ['curd rice', 'curd', 'mosaranna', 'mosaru anna', 'thayir sadam', 'dahi rice', 'yogurt rice'],
+  friedrice: ['fried rice', 'veg fried rice', 'vegetable fried rice'],
+  ragimudde: ['mudde', 'ragi mudde', 'ragi ball', 'ragi balls', 'ragi mudde saaru', 'mudde saaru'],
+};
+
+function norm(s) {
+  return String(s).toLowerCase().replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function matchDish(text) {
+  const t = norm(text);
+  if (!t) return null;
+  let best = null;
+  for (const d of DISHES) {
+    for (const phrase of (SAY[d.id] || [norm(d.name)])) {
+      const hit = t === phrase ? 3 : t.includes(phrase) ? 2 : phrase.includes(t) && t.length >= 3 ? 1 : 0;
+      if (hit && (!best || hit > best.hit || (hit === best.hit && phrase.length > best.len))) {
+        best = { d, hit, len: phrase.length };
+      }
+    }
+  }
+  return best ? best.d : null;
+}
+
+let recog = null;
+
+function voiceAvailable() {
+  return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+}
+
+function openVoice() {
+  $('heard').textContent = '';
+  $('voiceInput').value = '';
+  if (!voiceAvailable()) {
+    $('listenLabel').textContent = 'Type it below';
+    $('voiceStatus').textContent = 'This browser has no speech input. Typing works the same.';
+  } else if (!navigator.onLine) {
+    $('listenLabel').textContent = 'Tap and speak';
+    $('voiceStatus').textContent = 'Speech needs a connection here. Typing works offline.';
+  } else {
+    $('listenLabel').textContent = 'Tap and speak';
+    $('voiceStatus').textContent = 'Uses the browser\u2019s own speech input \u2014 no account, no key.';
+  }
+  show('voice');
+  setTimeout(() => $('voiceInput').focus(), 250);
+}
+
+function heard(text) {
+  const dish = matchDish(text);
+  $('heard').textContent = `\u201c${text}\u201d`;
+  if (dish) {
+    setTimeout(() => showResult(dish, null, { said: text }), 350);
+    return;
+  }
+  setTimeout(() => openPicker(`Didn\u2019t catch that \u2014 pick your dish`), 500);
+}
+
+function startListen() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { $('voiceInput').focus(); return; }
+  try {
+    if (recog) recog.abort();
+    recog = new SR();
+    recog.lang = 'en-IN';
+    recog.interimResults = false;
+    recog.maxAlternatives = 3;
+    $('listenLabel').textContent = 'Listening\u2026';
+    $('voiceStatus').textContent = 'Say the dish name.';
+    recog.onresult = (e) => {
+      const alts = Array.from(e.results[0]).map((r) => r.transcript);
+      $('listenLabel').textContent = 'Tap and speak';
+      const found = alts.map(matchDish).find(Boolean);
+      heard(found ? alts.find((a) => matchDish(a)) : alts[0]);
+    };
+    recog.onerror = () => {
+      $('listenLabel').textContent = 'Tap and speak';
+      $('voiceStatus').textContent = 'Speech did not work here. Type the dish instead.';
+      $('voiceInput').focus();
+    };
+    recog.onend = () => { $('listenLabel').textContent = 'Tap and speak'; };
+    recog.start();
+  } catch (e) {
+    $('voiceStatus').textContent = 'Speech did not start. Type the dish instead.';
+    $('voiceInput').focus();
+  }
+}
+
+$('btnVoice').addEventListener('click', openVoice);
+$('btnListen').addEventListener('click', startListen);
+$('btnBackFromVoice').addEventListener('click', () => show('idle'));
+$('btnVoiceGo').addEventListener('click', () => {
+  const v = $('voiceInput').value.trim();
+  if (!v) { $('voiceInput').focus(); return; }
+  heard(v);
+});
+$('voiceInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnVoiceGo').click(); });
+
 /* ---------- wiring ---------- */
 
 $('btnCam').addEventListener('click', () => {
@@ -340,4 +450,4 @@ const startModel = () => { setTimeout(() => ensureModel(), 250); };
 if (document.readyState === 'complete') startModel();
 else window.addEventListener('load', startModel);
 
-window.__ppcam = { state, showResult, openPicker, show, candidates, ensureModel, classify };
+window.__ppcam = { state, showResult, openPicker, show, candidates, ensureModel, classify, matchDish, openVoice };
