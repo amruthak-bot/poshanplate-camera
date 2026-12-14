@@ -389,7 +389,21 @@ function startListen() {
       $('voiceStatus').textContent = 'Speech did not work here. Type the dish instead.';
       $('voiceInput').focus();
     };
-    recog.onend = () => { $('listenLabel').textContent = 'Tap and speak'; };
+    recog.onend = () => {
+      $('listenLabel').textContent = 'Tap and speak';
+      if ($('voiceStatus').textContent === 'Say the dish name.') {
+        $('voiceStatus').textContent = 'No speech heard — type the dish instead.';
+      }
+    };
+    // If the browser never answers (no microphone, blocked service), never leave it hanging.
+    setTimeout(() => {
+      if ($('listenLabel').textContent === 'Listening…') {
+        try { recog.abort(); } catch (e) {}
+        $('listenLabel').textContent = 'Tap and speak';
+        $('voiceStatus').textContent = 'No speech heard — type the dish instead.';
+        $('voiceInput').focus();
+      }
+    }, 9000);
     recog.start();
   } catch (e) {
     $('voiceStatus').textContent = 'Speech did not start. Type the dish instead.';
