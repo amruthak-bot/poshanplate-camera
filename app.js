@@ -47,7 +47,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 function show(name) {
   state.screen = name;
-  for (const s of ['menu', 'dish', 'fb', 'got', 'photo', 'cam', 'busy', 'mismatch', 'rate', 'done', 'voice', 'manager']) {
+  for (const s of ['menu', 'dish', 'fb', 'got', 'photo', 'cam', 'busy', 'mismatch', 'rate', 'done', 'voice', 'manager', 'noplate']) {
     const el = $('s-' + s);
     if (el) el.hidden = s !== name;
   }
@@ -118,6 +118,7 @@ async function classify(blob) {
   n = Math.sqrt(n) || 1;
   const iv = raw.map((x) => x / n);
   const cands = menuDishes();
+  let bestSim = -1;
   const logits = cands.map((d) => {
     const vecs = TEXT[d.id] || [];
     let t = 0;
@@ -125,14 +126,15 @@ async function classify(blob) {
     t = vecs.length ? t / vecs.length : 0;
     const refs = REFS[d.id] || [];
     if (!refs.length) return t * 100;
-    let r = 0;
-    for (const e of refs) { let dot = 0; for (let i = 0; i < e.length; i++) dot += iv[i] * e[i]; r += dot; }
+    let r = 0, mx = -1;
+    for (const e of refs) { let dot = 0; for (let i = 0; i < e.length; i++) dot += iv[i] * e[i]; r += dot; if (dot > mx) mx = dot; }
+    if (mx > bestSim) bestSim = mx;
     r /= refs.length;
     return (0.6 * r + 0.4 * t) * 100;
   });
   const p = softmax(logits);
   const ranked = cands.map((d, i) => ({ dish: d, p: p[i] })).sort((a, b) => b.p - a.p);
-  return { ranked, ms: performance.now() - t0 };
+  return { ranked, ms: performance.now() - t0, bestSim };
 }
 
 /* ------------------------------------------------------------------ screens */
@@ -242,16 +244,78 @@ function grabFrame() {
   return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
 }
 
+/* ---- rejection gate: no dish name until the photo looks like a plate ---- */
+/* Thresholds picked from the 33 held-out plate photos and 12 non-plate images
+   (2 people, 2 chairs, 2 laptops, 2 cars, black, white, underexposed, blurred).
+   Real plates: sd 32.4-67.6, mean brightness 69.5-213.5, Laplacian variance 127-7265,
+   best reference similarity 0.512-0.864. Non-plates: similarity 0.18-0.36 (0.33 black,
+   0.36 white); the underexposed and blurred plates keep high similarity (0.61, 0.59)
+   and are caught by brightness and blur instead. */
+const GATE = { simMin: 0.44, sdMin: 12, muMin: 40, muMax: 240, lapMin: 60 };
+
+function statsFromBlob(blob) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = c.height = 128;
+        const g = c.getContext('2d', { willReadFrequently: true });
+        g.drawImage(img, 0, 0, 128, 128);
+        const d = g.getImageData(0, 0, 128, 128).data;
+        const px = new Float64Array(128 * 128);
+        for (let i = 0; i < px.length; i++) px[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+        let sum = 0;
+        for (let i = 0; i < px.length; i++) sum += px[i];
+        const mu = sum / px.length;
+        let sq = 0;
+        for (let i = 0; i < px.length; i++) { const v = px[i] - mu; sq += v * v; }
+        const sd = Math.sqrt(sq / px.length);
+        let lsum = 0, lsq = 0, n = 0;
+        for (let y = 1; y < 127; y++) {
+          for (let x = 1; x < 127; x++) {
+            const i = y * 128 + x;
+            const l = 4 * px[i] - px[i - 1] - px[i + 1] - px[i - 128] - px[i + 128];
+            lsum += l; lsq += l * l; n++;
+          }
+        }
+        const lmu = lsum / n;
+        resolve({ mu, sd, lapVar: lsq / n - lmu * lmu });
+      } catch (e) { resolve(null); }
+    };
+    img.onerror = () => resolve(null);
+    img.src = URL.createObjectURL(blob);
+  });
+}
+
+function gateReason(s) {
+  if (!s) return null;
+  if (s.sd < GATE.sdMin) return 'That photo is almost one flat colour.';
+  if (s.mu < GATE.muMin) return 'That photo is too dark to see a plate.';
+  if (s.mu > GATE.muMax) return 'That photo is washed out.';
+  if (s.lapVar < GATE.lapMin) return 'That photo is too blurry to see a plate.';
+  return null;
+}
+
+function rejectNoPlate(why) {
+  $('npWhy').textContent = why || 'Nothing in that photo looks like a dish on today\'s menu.';
+  show('noplate');
+}
+
 async function handlePhoto(blob) {
   state.photo = await shrink(blob);
   $('busyImg').src = URL.createObjectURL(blob);
   show('busy');
+  const st = await statsFromBlob(blob);
+  const why = gateReason(st);
+  if (why) { state.timings = { gate: 'pixels' }; rejectNoPlate(why); return; }
   const ok = state.model === 'ready' ? true : await ensureModel();
   if (!ok) { openRate(); return; }
 
   let res;
   try { res = await classify(blob); } catch (e) { openRate(); return; }
-  state.timings = { inferMs: Math.round(res.ms) };
+  state.timings = { inferMs: Math.round(res.ms), bestSim: +res.bestSim.toFixed(3) };
+  if (!(res.bestSim >= GATE.simMin)) { state.timings.gate = 'similarity'; rejectNoPlate(); return; }
   const top = res.ranked[0];
   const claimed = state.actual || state.claimed;
 
@@ -491,6 +555,8 @@ function paintMess() {
 }
 
 /* ------------------------------------------------------------------ wiring */
+$('btnNpPick').addEventListener('click', () => openGotPicker());
+$('btnNpSkip').addEventListener('click', () => openRate());
 $('btnVoice').addEventListener('click', openVoice);
 $('btnBackVoice').addEventListener('click', () => show('menu'));
 $('btnListen').addEventListener('click', startListen);
@@ -542,4 +608,4 @@ if ('serviceWorker' in navigator) {
 if (location.hash === '#manager') { renderManager(); show('manager'); }
 
 window.addEventListener('load', () => setTimeout(() => ensureModel(), 300));
-window.__ppcam = { state, show, openDish, classify, matchDish, menuDishes, locate, mess: () => mess, paintMess, probeVoice, paintVoice, startListen, VOICE };
+window.__ppcam = { state, show, openDish, classify, matchDish, menuDishes, locate, mess: () => mess, paintMess, probeVoice, paintVoice, startListen, VOICE, GATE, statsFromBlob, gateReason };
