@@ -2,13 +2,13 @@
    Caches the app shell, the transformers.js module and the MobileCLIP vision encoder, so a
    second visit (and any visit after the first scan) opens and scores with no network. */
 
-const VERSION = 'ppcam-v4';
+const VERSION = 'ppcam-v5';
 const MODEL_CACHE = 'ppcam-model';
 const SHELL = [
   './',
   './index.html',
-  './camera.css?v=7',
-  './camera.js?v=6',
+  './camera.css?v=8',
+  './app.js?v=1',
   './data.js',
   './manifest.webmanifest',
 ];
