@@ -139,7 +139,7 @@ let stream = null;
 const video = $('video');
 
 async function openCamera() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return pickFile();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { state.useFile = true; return pickFile(); }
   try {
     const p = navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 1280 } },
@@ -153,7 +153,9 @@ async function openCamera() {
   } catch (e) {
     console.warn('camera unavailable', e);
     stopStream();
-    pickFile();
+    state.useFile = true;
+    $('hint').textContent = 'No camera here. Tap again to choose a photo.';
+    show('idle');
   }
 }
 
@@ -289,7 +291,11 @@ function openPicker(sub) {
 
 /* ---------- wiring ---------- */
 
-$('btnCam').addEventListener('click', () => { ensureModel(); openCamera(); });
+$('btnCam').addEventListener('click', () => {
+  ensureModel();
+  if (state.useFile) { pickFile(); return; }   // second tap keeps the user gesture, so the picker opens
+  openCamera();
+});
 $('btnShoot').addEventListener('click', shoot);
 $('btnCancelCam').addEventListener('click', () => { stopStream(); show('idle'); });
 $('btnPick').addEventListener('click', () => openPicker());
